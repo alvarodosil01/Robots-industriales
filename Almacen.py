@@ -1,7 +1,7 @@
 # Almacen de 9 huecos: DI5 activa el guardado y el boton 1 solicita una pieza.
 from pyniryo import NiryoRobot, PoseObject, PinID, PinState
 
-robot_ip_address = '10.10.12.99'
+robot_ip_address = '10.10.13.231'
 
 # Orientacion de recogida en la entrada, en radianes.
 Raw =-2.2893
@@ -60,18 +60,21 @@ LUCES = (LUZ_DISPONIBLE, LUZ_TRABAJANDO, LUZ_AMARILLA)
 
 
 def pose_con_offset(posicion, offset_z=0.0, orientacion=ORIENTACION_FINAL):
+    # Crear una pose sumando a Z el desplazamiento vertical indicado, en metros.
     x, y, z = posicion
     roll, pitch, yaw = orientacion
     return PoseObject(x, y, z + offset_z, roll, pitch, yaw)
 
 
 def pose_traslado(posicion, orientacion=ORIENTACION_FINAL):
+    # Crear una pose con las coordenadas X e Y dadas y la altura de traslado.
     x, y, _ = posicion
     roll, pitch, yaw = orientacion
     return PoseObject(x, y, altura_traslado, roll, pitch, yaw)
 
 
 def trasladar(robot, origen, destino, orientacion_origen=ORIENTACION_FINAL):
+    # Recoger una pieza en el origen, dejarla en el destino y volver a home.
     # Acercarse por arriba, abrir la pinza y bajar para recoger.
     robot.set_arm_max_velocity(55)
     robot.move(pose_con_offset(origen, offset_aproximacion, orientacion_origen))
@@ -100,6 +103,7 @@ def trasladar(robot, origen, destino, orientacion_origen=ORIENTACION_FINAL):
 
 
 def encender_luz(robot, luz):
+    # Encender la luz indicada y apagar las otras luces de estado.
     for salida in LUCES:
         if salida != luz:
             robot.digital_write(salida, PinState.LOW)
@@ -107,18 +111,21 @@ def encender_luz(robot, luz):
 
 
 def disponible(robot):
+    # Indicar que el robot esta disponible mediante luz verde, sonido y mensaje.
     encender_luz(robot, LUZ_DISPONIBLE)
     robot.play_sound("ready.wav", wait_end=False) #sonido robot disponible
     print("Disponible", flush=True)
 
 
 def trabajando(robot):
+    # Indicar que el robot esta trabajando mediante luz roja, sonido y mensaje.
     encender_luz(robot, LUZ_TRABAJANDO)
     robot.play_sound("learning_trajectory.wav", wait_end=False) #sonido robot trabajando
     print("Trabajando", flush=True)
 
 
 def buscar_hueco(ocupado):
+    # Buscar un hueco ocupado (True) o libre (False); devolver None si no hay.
     # Seleccionar el primer hueco con el estado solicitado, del 1 al 9.
     for numero, datos in almacen.items():
         if datos["ocupado"] == ocupado:
@@ -127,10 +134,12 @@ def buscar_hueco(ocupado):
 
 
 def hay_pieza_entrada(robot):
+    # Devolver True cuando el sensor DI5 detecta una pieza en la entrada.
     return robot.digital_read(SENSOR_ENTRADA) == PIEZA_PRESENTE
 
 
 def guardar_pieza(robot):
+    # Guardar la pieza de entrada en el primer hueco libre y devolver si se guardo.
     if not hay_pieza_entrada(robot):
         print("Entrada vacia: DI5 no detecta ninguna pieza.", flush=True)
         return False
@@ -148,6 +157,7 @@ def guardar_pieza(robot):
 
 
 def sacar_pieza(robot):
+    # Llevar a la salida la primera pieza almacenada y marcar su hueco como libre.
     numero = buscar_hueco(True)
     if numero is None:
         print("Almacen vacio: no hay piezas para sacar.", flush=True)
